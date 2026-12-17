@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>iPadスタンバイ</title>
+<meta name="claude:search" content="iPadを置き時計にするスタンバイ画面です。アナログかデジタルの時計、日付、天気、カレンダーやメモを表示し、色やフォントを変更できます。ガラス風のデザインです。">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600&display=swap" rel="stylesheet">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+:root{--c:#ff9f0a;--f:-apple-system,system-ui,sans-serif;box-sizing:border-box;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden}
+body{background:#000;color:#fff;font-family:var(--f);font-variant-numeric:tabular-nums;-webkit-user-select:none;user-select:none}
+body.color{background:radial-gradient(circle at 20% 20%,color-mix(in srgb,var(--c) 55%,transparent),transparent 45%),radial-gradient(circle at 85% 80%,#2456c8aa,transparent 50%),#0a0d14}
+main{height:100%;padding:16px;display:grid;gap:16px;grid-template:"c d" minmax(0,22fr) "c w" minmax(0,50fr) "o o" minmax(0,28fr) / minmax(0,1fr) minmax(0,1fr)}
+.g{border-radius:36px;background:linear-gradient(135deg,#ffffff24,#ffffff0a 40%,#ffffff12);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);box-shadow:inset 1px 1px 1px #ffffff70,inset -1px -1px 1px #ffffff30,0 8px 32px #0006;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0;min-width:0;padding:12px;overflow:hidden}
+.g[hidden]{display:none}
+.g{container-type:size;text-align:center}
+#s0{grid-area:c}#s1{grid-area:d}#s2{grid-area:w}#s3{grid-area:o}
+svg{width:96%;height:96%}
+.dig{font-size:min(31cqw,80cqh);font-weight:700;line-height:1}
+.date{font-size:min(9cqw,30cqh);font-weight:700}.date small{display:block;color:var(--c);font-size:.6em}
+.wx{font-size:min(5cqw,7cqh)}.now{font-size:2.4em;font-weight:600}
+.row{display:flex;width:100%;justify-content:space-around;font-size:min(4cqw,20cqh)}.row b{display:block;font-size:1.5em;font-weight:500}.row i{font-style:normal;opacity:.55}
+.on{background:var(--c);color:#000;border-radius:.6em;padding:0 .4em}
+.mon{position:relative;width:100%;height:100%;display:grid;grid-template-columns:repeat(7,1fr);align-items:center;justify-items:center;font-size:min(5cqw,7.5cqh);font-weight:600}
+.mon u{position:absolute;inset:0;display:grid;place-items:center;text-decoration:none;font-size:min(75cqw,95cqh);font-weight:700;color:var(--c);opacity:.3}
+.mon span{position:relative;width:1.9em;line-height:1.9em;border-radius:50%}.mon .off{opacity:.25}.mon .now{background:#fff;color:#000;font-size:1em}
+textarea{width:100%;height:100%;background:none;border:0;color:inherit;font:600 min(6cqw,22cqh) var(--f);text-align:center;resize:none;-webkit-user-select:text;user-select:text}
+.tick{width:100%;overflow:hidden;white-space:nowrap;font-size:min(9cqw,30cqh);font-weight:600;text-align:left}
+.tick span{display:inline-block;padding-left:100%;animation:run linear infinite}
+@keyframes run{to{transform:translateX(-100%)}}
+#gear{position:fixed;right:24px;bottom:calc(24px + env(safe-area-inset-bottom,0px));width:44px;height:44px;border-radius:22px;border:0;background:#ffffff26;color:#fff;font-size:22px;opacity:.6}
+dialog{background:#1c1c1ee8;color:#fff;border:0;border-radius:28px;padding:24px;width:min(420px,92vw);font:17px -apple-system,sans-serif}
+label{display:flex;justify-content:space-between;align-items:center;padding:8px 0;gap:12px}
+select,input,dialog button{font:inherit;background:#3a3a3c;color:#fff;border:0;border-radius:10px;padding:6px 12px}
+input[type=color]{width:60px;height:36px;padding:2px}
+@media(orientation:portrait){main{grid:"c" 1fr "d" 16% "w" 30% "o" 16% / 1fr}}
+#gl{position:fixed;inset:0;width:100vw;height:100%;pointer-events:none;display:none}
+main{position:relative}
+body.liquid #gl,body.calm #gl{display:block}
+body.liquid .g,body.calm .g{background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;text-shadow:0 1px 6px #0008}
+body.gt .dig,body.gt .tm{color:transparent;fill:transparent;text-shadow:none}
+</style></head><body>
+<canvas id="gl"></canvas>
+<main><section class="g" id="s0"></section><section class="g" id="s1"></section><section class="g" id="s2"></section><section class="g" id="s3"></section></main>
+<button id="gear" aria-label="設定">⚙︎</button>
+<dialog id="dlg">
+<label>左<select class="slot" data-k="s0"></select></label><label>右上<select class="slot" data-k="s1"></select></label><label>右中<select class="slot" data-k="s2"></select></label><label>下<select class="slot" data-k="s3"></select></label><label>フォント<select data-k="font"><option value="-apple-system,system-ui,sans-serif">SF Pro</option><option value="ui-rounded,-apple-system">SF Rounded</option><option value="ui-serif,serif">New York</option><option value="ui-monospace,monospace">SF Mono</option></select></label>
+<label>アクセント色<input type="color" data-k="color"></label>
+<label>ガラス文字<select data-k="glassText"><option value="on">オン</option><option value="off">オフ</option></select></label>
+<label>背景<select data-k="bg"><option value="liquid">Liquid Glass（屈折）</option><option value="calm">ナイト（落ち着き・屈折）</option><option value="color">カラー（ガラスが映えます）</option><option value="black">黒</option></select></label>
+<label>天気の場所<button id="geo">現在地を使う</button></label>
+<label><button id="full">全画面</button><button id="close">完了</button></label>
+</dialog>
+<script>
+const $=s=>document.querySelector(s),W='日月火水木金土';
+let S={glassText:'on',s0:'ticks',s1:'date',s2:'month',s3:'wx',font:'-apple-system,system-ui,sans-serif',color:'#8fc7a6',bg:'color',lat:35.86,lon:139.65,place:'浦和区',memo:''};
+try{Object.assign(S,JSON.parse(localStorage.standby2||'{}'))}catch(e){}
+const save=()=>{try{localStorage.standby2=JSON.stringify(S)}catch(e){}};
+const NAMES={analog:'アナログ時計',digital:'デジタル時計',ticks:'目盛りデジタル時計',date:'日付',month:'月間カレンダー',week:'週間カレンダー',wx:'天気',news:'ニュース',memo:'メモ',none:'なし'};
+document.querySelectorAll('.slot').forEach(e=>e.innerHTML=Object.entries(NAMES).map(([v,n])=>`<option value="${v}">${n}</option>`).join(''));
+let wx=null,news='ニュースを読み込み中…',day,min;
+const esc=t=>String(t).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+const line=(a,y1,y2,w,o=1,c='#fff')=>`<line y1="${y1}" y2="${y2}" stroke="${c}" stroke-width="${w}" stroke-linecap="round" opacity="${o}" transform="rotate(${a})"/>`;
+function analog(){
+ let t='';for(let i=0;i<60;i++)t+=line(i*6,-96,i%5?-92:-89,i%5?1:2,i%5?.35:1);
+ for(let i=1;i<13;i++){const a=i*Math.PI/6;t+=`<text x="${Math.sin(a)*75}" y="${-Math.cos(a)*75}" fill="#fff" font-size="17" font-weight="600" text-anchor="middle" dominant-baseline="central">${i}</text>`}
+ return `<svg viewBox="-100 -100 200 200" style="font-family:var(--f)">${t}<g class="h">${line(0,10,-48,7)}</g><g class="m">${line(0,10,-80,5)}</g><g class="s">${line(0,10,-90,1.2,1,'var(--c)')}</g><circle r="4" fill="var(--c)"/></svg>`;
+}
+function ticks(){
+ let t='';for(let i=0;i<60;i++){
+  const a=i*Math.PI/30,x=Math.sin(a),y=-Math.cos(a),k=(x**6+y**6)**(-1/6),px=x*k*90,py=y*k*90;
+  t+=`<line class="t" x1="${px}" y1="${py}" x2="${px-x*8}" y2="${py-y*8}" stroke="var(--c)" stroke-width="2.6" stroke-linecap="round"/>`}
+ return `<svg viewBox="-100 -100 200 200">${t}<text class="tm" fill="#fff" text-anchor="middle" y="31" font-size="88" font-weight="600" textLength="146" lengthAdjust="spacingAndGlyphs" style="font-family:'Barlow Condensed',var(--f)"></text></svg>`;
+}
+function html(w){
+ const n=new Date,y=n.getFullYear(),m=n.getMonth(),d=n.getDate();
+ if(w=='analog')return analog();
+ if(w=='ticks')return ticks();
+ if(w=='digital')return '<div class="dig"></div>';
+ if(w=='date')return `<div class="date"><small>${y}年</small>${m+1}月${d}日（${W[n.getDay()]}）</div>`;
+ if(w=='week')return `<div class="row">${[...W].map((c,i)=>`<div class="${i==n.getDay()?'on':''}">${c}<b>${new Date(y,m,d-n.getDay()+i).getDate()}</b></div>`).join('')}</div>`;
+ if(w=='month'){const f=new Date(y,m,1).getDay();return `<div class="mon"><u>${d}</u>${[...W].map(c=>`<span>${c}</span>`).join('')}${Array.from({length:42},(_,i)=>{const x=new Date(y,m,i-f+1);return `<span class="${x.getMonth()!=m?'off':x.getDate()==d?'now':''}">${x.getDate()}</span>`}).join('')}</div>`}
+ if(w=='memo')return '<textarea placeholder="タップしてメモを入力"></textarea>';
+ if(w=='news')return `<div class="tick"><span style="animation-duration:${Math.max(20,news.length/4)}s">${esc(news)}</span></div><small style="opacity:.4;font-size:11px">NHKニュース（rss2json経由）</small>`;
+ if(w=='wx'){if(!wx)return '天気を取得できません（お試しページでは通信できません）';const q=wx.daily;
+  return `<div class="wx"><div>${S.place}</div><div class="now">${icon(wx.current.weather_code)} ${Math.round(wx.current.temperature_2m)}°C</div></div><div class="row" style="font-size:min(4cqw,9cqh)">${q.time.slice(1).map((t,i)=>`<div>${W[new Date(t+'T12:00').getDay()]}<b>${icon(q.weather_code[i+1])}</b>${Math.round(q.temperature_2m_max[i+1])}° <i>${Math.round(q.temperature_2m_min[i+1])}°</i></div>`).join('')}</div>`}
+ return '';
+}
+function draw(only){
+ for(let i=0;i<4;i++){const e=$('#s'+i),w=S['s'+i];if(only&&!only.includes(w))continue;
+  e.hidden=w=='none';e.innerHTML=html(w);
+  const a=e.querySelector('textarea');if(a){a.value=S.memo;a.oninput=()=>{S.memo=a.value;save()}}}
+ min=-1;tick();
+}
+function tick(){
+ const n=new Date,h=n.getHours(),m=n.getMinutes(),s=n.getSeconds(),t=h+':'+String(m).padStart(2,'0');
+ if(day!=n.toDateString()){const first=!day;day=n.toDateString();if(!first)return draw()}
+ document.querySelectorAll('.dig,.tm').forEach(e=>e.textContent=t);
+ for(const[c,a]of[['h',(h%12+m/60)*30],['m',(m+s/60)*6],['s',s*6]])document.querySelectorAll('g.'+c).forEach(e=>e.setAttribute('transform',`rotate(${a})`));
+ document.querySelectorAll('.t').forEach((e,i)=>e.setAttribute('opacity',Math.max(.05,1-((s-i%60+60)%60)/60)));
+}
+const icon=c=>c==0?'☀️':c<3?'🌤️':c<50?'☁️':c<70||c>=80&&c<85?'🌧️':c<90?'🌨️':'⛈️';
+async function weather(){
+ try{wx=await(await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${S.lat}&longitude=${S.lon}&current=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=5`)).json()}catch(e){}
+ draw(['wx']);
+}
+async function getNews(){
+ try{const j=await(await fetch('https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent('https://news.web.nhk/n-data/conf/na/rss/cat0.xml'))).json();news=j.items.map(i=>'● '+i.title).join('　　')}
+ catch(e){news='ニュースを取得できません（お試しページでは通信できません）'}
+ draw(['news']);
+}
+function apply(){
+ const r=document.documentElement.style;r.setProperty('--c',S.color);r.setProperty('--f',S.font);
+ document.body.className=S.bg;draw();
+}
+document.querySelectorAll('[data-k]').forEach(e=>{const k=e.dataset.k;e.value=S[k];e.onchange=()=>{S[k]=e.value;save();apply()}});
+$('#gear').onclick=()=>$('#dlg').showModal();
+$('#close').onclick=()=>$('#dlg').close();
+$('#full').onclick=()=>{const e=document.documentElement;(e.requestFullscreen||e.webkitRequestFullscreen)?.call(e);$('#dlg').close()};
+$('#geo').onclick=()=>navigator.geolocation?.getCurrentPosition(p=>{Object.assign(S,{lat:p.coords.latitude,lon:p.coords.longitude,place:'現在地'});save();weather();$('#geo').textContent='設定しました'},()=>$('#geo').textContent='取得できませんでした');
+const awake=()=>navigator.wakeLock?.request('screen').catch(()=>{});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){awake();weather()}});
+document.addEventListener('click',awake,{once:true});
+if(!S.tried){S.tried=1;S.bg='liquid';$('[data-k=bg]').value='liquid';save()}
+const cv=$('#gl'),gl=cv.getContext('webgl2');
+if(gl){
+ const sh=(t,c)=>{const o=gl.createShader(t);gl.shaderSource(o,c);gl.compileShader(o);return o},p=gl.createProgram();
+ gl.attachShader(p,sh(gl.VERTEX_SHADER,`#version 300 es
+void main(){gl_Position=vec4(vec2((gl_VertexID<<1)&2,gl_VertexID&2)*2.-1.,0,1);}`));
+ gl.attachShader(p,sh(gl.FRAGMENT_SHADER,`#version 300 es
+precision highp float;
+uniform vec2 R;uniform float T,D;uniform vec3 C;uniform vec4 B[4];uniform float M;uniform sampler2D K;out vec4 o;
+vec3 night(vec2 q){
+ vec2 u=q/R.y;float w=R.x/R.y;
+ vec3 c=mix(vec3(.025,.035,.055),vec3(.08,.11,.17),u.y);
+ vec3 p[5]=vec3[5](vec3(.08,.82,.3),vec3(.42,.12,.36),vec3(.57,.72,.17),vec3(.93,.52,.33),vec3(.3,.48,.1));
+ for(int i=0;i<5;i++){float k=float(i);vec2 m=vec2(p[i].x*w,p[i].y)+.025*vec2(sin(T*.08+k),cos(T*.06+k*2.));
+  float d=length(u-m)-p[i].z;
+  c=mix(c,mix(vec3(.16,.25,.37),vec3(.36,.43,.52),clamp((u.y-m.y)/p[i].z*.5+.5,0.,1.)),smoothstep(.004,-.004,d)*.75);}
+ return c;}
+vec3 bg(vec2 q){
+ if(M>.5)return night(q);
+ vec2 u=q/R.y;vec3 c=vec3(.03,.04,.08);
+ c+=C*.8*exp(-3.*length(u-vec2(.3+.1*sin(T*.2),.75)));
+ c+=vec3(.1,.3,.9)*exp(-2.5*length(u-vec2(1.1,.2+.1*cos(T*.17))));
+ c+=vec3(.8,.2,.45)*.7*exp(-4.*length(u-vec2(.8+.15*cos(T*.13),.65)));
+ c+=.11*smoothstep(.35,.5,abs(fract((u.x+u.y*.6)*5.+T*.02)-.5));
+ return c;}
+float sd(vec2 q,vec2 h,float r){vec2 a=abs(q)-h+r;return length(max(a,0.))+min(max(a.x,a.y),0.)-r;}
+void main(){
+ vec2 f=vec2(gl_FragCoord.x,R.y-gl_FragCoord.y),g=gl_FragCoord.xy;vec3 c=bg(g);
+ for(int i=0;i<4;i++){
+  vec2 h=B[i].zw*.5,q=f-B[i].xy-h;if(h.x<1.)continue;
+  float r=min(36.*D,min(h.x,h.y)),d=sd(q,h,r);if(d>0.)continue;
+  float z=min(34.*D,r),e=1.-clamp(-d/z,0.,1.);
+  vec2 n=normalize(vec2(sd(q+vec2(1,0),h,r)-d,sd(q+vec2(0,1),h,r)-d)+1e-5);
+  vec2 off=-vec2(n.x,-n.y)*e*e*z*1.8;
+  vec3 a=vec3(0);
+  for(int k=0;k<8;k++){float t=float(k)*.785;vec2 b=g+vec2(cos(t),sin(t))*5.*D;
+   a+=vec3(bg(b+off*1.12).r,bg(b+off).g,bg(b+off*.88).b);}
+  float rim=smoothstep(2.5*D,0.,-d);
+  c=a/8.*.95+.05+rim*(.15+.5*abs(dot(n,vec2(.707))));
+ }
+ vec2 uv=f/R,m=texture(K,uv).rg;
+ if(m.r>.001){
+  vec2 n=vec2(0);float soft=0.;
+  for(int k=0;k<16;k++){float t=float(k)*.3927;vec2 v=vec2(cos(t),sin(t));
+   float s1=texture(K,uv+v*5.*D/R).g,s2=texture(K,uv+v*11.*D/R).g;
+   n+=v*(s1+s2);soft+=s1+s2;}
+  n*=.12;soft/=32.;
+  float e=1.-smoothstep(.4,.95,soft);
+  vec2 off=vec2(n.x,-n.y)*e*30.*D;
+  vec3 a=vec3(0);
+  for(int k=0;k<8;k++){float t=float(k)*.785;a+=bg(g+off+vec2(cos(t),sin(t))*9.*D);}
+  a=mix(a/8.,vec3(.72,.77,.87),.42);
+  vec2 px=1.6*D/R;
+  float in1=min(min(texture(K,uv+vec2(px.x,0)).r,texture(K,uv-vec2(px.x,0)).r),min(texture(K,uv+vec2(0,px.y)).r,texture(K,uv-vec2(0,px.y)).r));
+  float l=abs(dot(n/(length(n)+1e-4),vec2(.45,.89)));
+  a+=(m.r-in1)*(.2+.8*l*l)+e*l*.18;
+  c=mix(c,a,m.r);
+ }
+ o=vec4(c,1);}`));
+ gl.linkProgram(p);
+ if(gl.getProgramParameter(p,gl.LINK_STATUS)){
+  gl.useProgram(p);const U=n=>gl.getUniformLocation(p,n);let last=0,key='';
+  const mc=document.createElement('canvas'),x=mc.getContext('2d');
+  gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
+  for(const q of[gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,q,gl.LINEAR);
+  for(const q of[gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,q,gl.CLAMP_TO_EDGE);
+  const mask=(r,D,w,h)=>{
+   const on=S.glassText=='on';document.body.classList.toggle('gt',on);
+   const els=on?[...document.querySelectorAll('.dig,.tm')]:[];
+   const k=[w,h,S.font,document.fonts.status,...els.map(e=>{const b=e.getBoundingClientRect();return e.textContent+[b.x,b.y,b.width,b.height].map(Math.round)})].join('|');
+   if(k==key)return;key=k;
+   mc.width=w;mc.height=h;x.fillStyle='#000';x.fillRect(0,0,w,h);x.globalCompositeOperation='lighter';x.textAlign='center';
+   for(const e of els){
+    const cs=getComputedStyle(e),svg=e.classList.contains('tm');let size=88,px=0,py=31,sx=1;
+    x.save();x.setTransform(D,0,0,D,-r.left*D,-r.top*D);
+    if(svg){const m=e.getScreenCTM();x.transform(m.a,m.b,m.c,m.d,m.e,m.f)}
+    else{const b=e.getBoundingClientRect();size=parseFloat(cs.fontSize);px=b.left+b.width/2;py=b.top+b.height/2}
+    x.font=`${cs.fontWeight} ${size}px ${cs.fontFamily}`;const t=e.textContent,q=x.measureText(t);
+    if(svg)sx=146/q.width;else py+=(q.actualBoundingBoxAscent-q.actualBoundingBoxDescent)/2;
+    x.translate(px,py);x.scale(sx,1);
+    x.fillStyle='#f00';x.fillText(t,0,0);
+    const far=20000,z=x.getTransform();
+    x.shadowColor='#0f0';x.shadowBlur=32*D;x.shadowOffsetX=far;
+    x.fillStyle='#000';x.fillText(t,-far/z.a,0);
+    x.restore();
+   }
+   x.globalCompositeOperation='source-over';
+   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,mc);
+  };
+  const frame=t=>{requestAnimationFrame(frame);if(S.bg!='liquid'&&S.bg!='calm'){document.body.classList.remove('gt');return}if(t-last<50)return;last=t;
+   const D=Math.min(devicePixelRatio,1.5),r=cv.getBoundingClientRect(),w=Math.round(r.width*D),h=Math.round(r.height*D);
+   if(cv.width!=w||cv.height!=h){cv.width=w;cv.height=h;gl.viewport(0,0,w,h)}
+   const b=[];for(let i=0;i<4;i++){const x=$('#s'+i).getBoundingClientRect();b.push((x.left-r.left)*D,(x.top-r.top)*D,x.width*D,x.height*D)}
+   mask(r,D,w,h);
+   const c=parseInt(S.color.slice(1),16);
+   gl.uniform2f(U('R'),w,h);gl.uniform1f(U('T'),t/1000);gl.uniform1f(U('D'),D);gl.uniform1f(U('M'),S.bg=='calm'?1:0);
+   gl.uniform3f(U('C'),(c>>16)/255,(c>>8&255)/255,(c&255)/255);gl.uniform4fv(U('B'),b);gl.drawArrays(gl.TRIANGLES,0,3)};
+  requestAnimationFrame(frame);
+ }else gl.lost=1;
+}
+if(!gl||gl.lost){document.querySelectorAll('[value=liquid],[value=calm]').forEach(e=>e.remove());if(S.bg=='liquid'||S.bg=='calm')S.bg='color'}
+else if(!S.night){S.night=1;S.bg='calm';$('[data-k=bg]').value='calm';save()}
+apply();weather();getNews();awake();setInterval(tick,1000);setInterval(weather,9e5);setInterval(getNews,9e5);
+</script></body></html>
